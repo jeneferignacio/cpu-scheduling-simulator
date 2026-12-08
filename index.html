@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17121b">
+  <title>CPU Scheduling Simulator</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="ambient-layer" id="ambientLayer" aria-hidden="true">
+    <div class="ambient-glow glow-one"></div>
+    <div class="ambient-glow glow-two"></div>
+    <div class="ambient-glow glow-three"></div>
+    <div class="dust-field" id="dustField"></div>
+    <div class="sparkle-field" id="sparkleField"></div>
+  </div>
+  <div class="cursor-aura" id="cursorAura" aria-hidden="true"></div>
+  <div class="cursor-orb" id="cursorOrb" aria-hidden="true"></div>
+  <div class="cursor-trail" id="cursorTrail" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="#overview" data-page="overview" aria-label="CPU Scheduling Simulator overview">
+          <span class="brand-icon">✦</span>
+          <span class="brand-copy"><strong>CPU Scheduler</strong><small>Operating Systems</small></span>
+        </a>
+        <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">‹</button>
+      </div>
+
+      <div class="nav-caption">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-page="overview" type="button">
+          <span class="nav-icon">⌂</span><span class="nav-label">Overview</span>
+        </button>
+        <button class="nav-item" data-page="scheduler" type="button">
+          <span class="nav-icon">◷</span><span class="nav-label">Scheduler</span>
+        </button>
+        <button class="nav-item" data-page="results" type="button">
+          <span class="nav-icon">▤</span><span class="nav-label">Results</span>
+        </button>
+        <button class="nav-item" data-page="learning" type="button">
+          <span class="nav-icon">✧</span><span class="nav-label">Learn More</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-status"><span class="status-orb"></span><span class="nav-label">Simulator ready</span></div>
+        <div class="sidebar-foot nav-label">COSC80 · OPERATING SYSTEMS</div>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Open navigation">☰</button>
+          <div class="breadcrumb"><span>Workspace</span><i>/</i><strong id="pageBreadcrumb">Overview</strong></div>
+        </div>
+        <div class="topbar-right">
+          <span class="topbar-status"><span class="status-orb"></span> Ready to simulate</span>
+          <span class="topbar-sparkle">✦</span>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- OVERVIEW -->
+        <section class="page-view active" id="page-overview">
+          <div class="welcome-row">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-star">✧</span> CPU SCHEDULING WORKSPACE</div>
+              <h1>Overview</h1>
+              <p class="page-intro">A clear view of how processes take their turn with the CPU.</p>
+            </div>
+            <button class="button button-primary" id="overviewStart" type="button">Start a simulation <span>↗</span></button>
+          </div>
+
+          <section class="hero-card">
+            <div class="hero-copy">
+              <span class="hero-kicker">CPU SCHEDULING SIMULATOR</span>
+              <h2>Every process has<br><em>its moment</em> to run.</h2>
+              <p>Explore four CPU scheduling methods, follow each execution timeline, and compare their waiting and turnaround times.</p>
+              <button class="text-action" id="heroStart" type="button">Open scheduler <span>→</span></button>
+            </div>
+            <div class="hero-art" aria-hidden="true">
+              <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+              <div class="moon">✦</div>
+              <div class="planet planet-a"></div><div class="planet planet-b"></div>
+              <div class="hero-star star-a">✧</div><div class="hero-star star-b">✦</div><div class="hero-star star-c">·</div>
+              <div class="hero-dust dust-a"></div><div class="hero-dust dust-b"></div><div class="hero-dust dust-c"></div>
+            </div>
+          </section>
+
+          <div class="overview-section-heading">
+            <div><span class="eyebrow">QUICK ACCESS</span><h2>Scheduling methods</h2></div>
+            <span class="subtle-label">4 algorithms available</span>
+          </div>
+          <div class="method-overview-grid">
+            <button class="method-overview-card" data-method="fcfs" type="button">
+              <span class="method-symbol">Ⅰ</span><strong>FCFS</strong><small>First Come First Served</small><span class="card-arrow">↗</span>
+            </button>
+            <button class="method-overview-card" data-method="sjf" type="button">
+              <span class="method-symbol">⌁</span><strong>SJF</strong><small>Shortest Job First</small><span class="card-arrow">↗</span>
+            </button>
+            <button class="method-overview-card" data-method="rr" type="button">
+              <span class="method-symbol">↻</span><strong>Round Robin</strong><small>Time-sharing rotation</small><span class="card-arrow">↗</span>
+            </button>
+            <button class="method-overview-card" data-method="priority" type="button">
+              <span class="method-symbol">✦</span><strong>Priority</strong><small>Priority-based order</small><span class="card-arrow">↗</span>
+            </button>
+          </div>
+
+          <div class="overview-bottom-grid">
+            <section class="panel overview-info">
+              <span class="eyebrow">SIMULATION FLOW</span>
+              <h3>How to use the simulator</h3>
+              <div class="step-list">
+                <div><span>01</span><p><strong>Enter processes</strong><small>Set arrival time, burst time, and priority.</small></p></div>
+                <div><span>02</span><p><strong>Choose a method</strong><small>Select FCFS, SJF, Priority, or Round Robin.</small></p></div>
+                <div><span>03</span><p><strong>Run and compare</strong><small>Review the Gantt chart and scheduling metrics.</small></p></div>
+              </div>
+            </section>
+            <section class="panel overview-formulas">
+              <span class="eyebrow">KEY FORMULAS</span>
+              <h3>What the results mean</h3>
+              <div class="mini-formula"><b>TAT</b><span>CT − AT</span></div>
+              <div class="mini-formula"><b>WT</b><span>TAT − BT</span></div>
+              <div class="mini-formula"><b>AWT</b><span>Total WT ÷ number of processes</span></div>
+              <button class="text-action" id="formulaLearn" type="button">View all formulas <span>→</span></button>
+            </section>
+          </div>
+        </section>
+
+        <!-- SCHEDULER -->
+        <section class="page-view" id="page-scheduler">
+          <div class="page-heading">
+            <div><div class="eyebrow">CONFIGURE YOUR WORKLOAD</div><h1>Scheduler</h1><p class="page-intro">Set up your processes and choose how the CPU should schedule them.</p></div>
+          </div>
+
+          <section class="panel process-panel">
+            <div class="section-heading">
+              <div><span class="eyebrow">01 · INPUT</span><h2>Process Table</h2><p>Edit the process details or add more rows to your workload.</p></div>
+              <button class="button button-secondary" id="addProcess" type="button">＋ Add Process</button>
+            </div>
+            <div class="table-wrap">
+              <table class="process-table">
+                <thead><tr><th>Process ID</th><th>Arrival Time (ms)</th><th>Burst Time (ms)</th><th>Priority</th><th></th></tr></thead>
+                <tbody id="processRows"></tbody>
+              </table>
+            </div>
+            <p class="table-note">Arrival time must be 0 or greater. Burst time and priority must be positive whole numbers.</p>
+          </section>
+
+          <section class="panel method-panel">
+            <div class="section-heading">
+              <div><span class="eyebrow">02 · CONFIGURATION</span><h2>Scheduling Method</h2><p>Choose how the CPU handles your processes.</p></div>
+            </div>
+            <div class="method-select-grid">
+              <button class="method-select-card selected" data-algorithm="fcfs" type="button" aria-pressed="true">
+                <span class="method-symbol">Ⅰ</span><strong>FCFS</strong><small>First Come First Served</small>
+              </button>
+              <button class="method-select-card" data-algorithm="sjf" type="button" aria-pressed="false">
+                <span class="method-symbol">⌁</span><strong>SJF</strong><small>Shortest Job First</small>
+              </button>
+              <button class="method-select-card" data-algorithm="rr" type="button" aria-pressed="false">
+                <span class="method-symbol">↻</span><strong>Round Robin</strong><small>Time-sharing rotation</small>
+              </button>
+              <button class="method-select-card" data-algorithm="priority" type="button" aria-pressed="false">
+                <span class="method-symbol">✦</span><strong>Priority</strong><small>Priority-based order</small>
+              </button>
+            </div>
+            <div class="method-options">
+              <label class="field quantum-field hidden" id="quantumField"><span>Time Quantum</span><div class="input-with-unit"><input id="quantum" type="text" inputmode="numeric" autocomplete="off" value="4"><span>ms</span></div><small>Used only in Round Robin.</small></label>
+              <div class="priority-fixed hidden" id="priorityFixed"><span class="priority-gem">✧</span><div><strong>Priority convention</strong><small>Priority 1 is the highest priority. Lower numbers run first.</small></div></div>
+            </div>
+            <div class="method-description" id="methodDescription">
+              <span class="description-icon">Ⅰ</span><div><strong>First Come, First Served</strong><p>Processes execute in arrival order. Once a process starts, it runs until completion.</p></div>
+            </div>
+            <button class="button button-primary initiate-button" id="runSimulation" type="button"><span>✦</span> Initiate Simulation</button>
+            <div class="status-message" id="statusMessage" role="status" aria-live="polite"></div>
+          </section>
+        </section>
+
+        <!-- RESULTS -->
+        <section class="page-view" id="page-results">
+          <div class="page-heading results-page-heading">
+            <div><div class="eyebrow">SIMULATION OUTPUT</div><h1>Results</h1><p class="page-intro" id="resultSubtitle">Run a simulation to view the schedule and calculations.</p></div>
+            <span class="algorithm-chip" id="activeAlgorithm">Not simulated</span>
+          </div>
+          <section class="panel result-method-panel">
+            <div class="result-method-heading"><div><span class="eyebrow">VIEW RESULTS BY METHOD</span><h2>Switch Scheduling Method</h2><p>Choose another algorithm to view its Gantt chart and calculations for the same workload.</p></div></div>
+            <div class="result-method-switcher" role="group" aria-label="Switch result scheduling method">
+              <button class="result-method-button active" data-result-algorithm="fcfs" type="button" aria-pressed="true">FCFS</button>
+              <button class="result-method-button" data-result-algorithm="sjf" type="button" aria-pressed="false">SJF</button>
+              <button class="result-method-button" data-result-algorithm="rr" type="button" aria-pressed="false">Round Robin</button>
+              <button class="result-method-button" data-result-algorithm="priority" type="button" aria-pressed="false">Priority</button>
+            </div>
+            <p class="result-quantum-note" id="resultQuantumNote"></p>
+          </section>
+          <section class="panel result-panel">
+            <div class="result-title-row"><div><span class="eyebrow">EXECUTION ORDER</span><h2>Gantt Chart</h2></div><span class="unit-label">Time in milliseconds (ms)</span></div>
+            <div class="gantt-scroll"><div id="ganttChart" class="gantt-chart"><div class="empty-state">Your Gantt chart will appear here after simulation.</div></div></div>
+            <div id="ganttLegend" class="gantt-legend"></div>
+          </section>
+          <div class="results-grid">
+            <section class="panel result-panel"><span class="eyebrow">PER-PROCESS COMPUTATION</span><h2>Process Results</h2>
+              <div class="table-wrap"><table class="result-table"><thead><tr><th>Process</th><th>CT (ms)</th><th>TAT (ms)</th><th>WT (ms)</th></tr></thead><tbody id="resultRows"><tr><td colspan="4" class="muted-cell">No results yet.</td></tr></tbody></table></div>
+            </section>
+            <section class="panel result-panel"><span class="eyebrow">SUMMARY</span><h2>Scheduling Metrics</h2><div class="metric-grid" id="metricGrid">
+              <div class="metric"><span>TWT</span><strong>—</strong><small>Total Waiting Time</small></div><div class="metric"><span>AWT</span><strong>—</strong><small>Average Waiting Time</small></div><div class="metric"><span>TTAT</span><strong>—</strong><small>Total Turnaround Time</small></div><div class="metric"><span>ATAT</span><strong>—</strong><small>Average Turnaround Time</small></div>
+            </div></section>
+          </div>
+          <section class="panel result-panel comparison-panel">
+            <div class="section-heading compact-heading"><div><span class="eyebrow">SAME WORKLOAD</span><h2>Algorithm Comparison</h2><p>All four algorithms are evaluated using the current process table.</p></div></div>
+            <div class="table-wrap"><table class="comparison-table"><thead><tr><th>Algorithm</th><th>TWT (ms)</th><th>AWT (ms)</th><th>TTAT (ms)</th><th>ATAT (ms)</th></tr></thead><tbody id="comparisonRows"><tr><td colspan="5" class="muted-cell">Run a simulation to compare algorithms.</td></tr></tbody></table></div>
+            <div class="observation" id="observation">The observation report will appear after simulation.</div>
+          </section>
+          <button class="button button-secondary return-scheduler" id="editWorkload" type="button">← Edit process table</button>
+        </section>
+
+        <!-- LEARN MORE -->
+        <section class="page-view" id="page-learning">
+          <div class="page-heading"><div><div class="eyebrow">REFERENCE</div><h1>Learn More</h1><p class="page-intro">Scheduling rules and formulas used by this simulator.</p></div></div>
+          <div class="learning-grid">
+            <article class="panel learning-card"><span class="method-number">01</span><h2>First Come, First Served (FCFS)</h2><p>Processes execute in the order they arrive. Once a process starts, it continues until it finishes.</p><div class="formula"><span>Selection rule</span><strong>Earliest arrival time first</strong></div></article>
+            <article class="panel learning-card"><span class="method-number">02</span><h2>Shortest Job First (SJF)</h2><p>Among the processes that have arrived, the process with the shortest burst time is selected. It is not interrupted once it starts.</p><div class="formula"><span>Selection rule</span><strong>Shortest BT among ready processes</strong></div></article>
+            <article class="panel learning-card"><span class="method-number">03</span><h2>Priority Scheduling</h2><p>The ready process with the highest priority is selected. A smaller priority number represents a higher priority. It is non-preemptive.</p><div class="formula"><span>Selection rule</span><strong>Lowest priority number first</strong></div></article>
+            <article class="panel learning-card"><span class="method-number">04</span><h2>Round Robin (RR)</h2><p>Each ready process receives up to one time quantum. An unfinished process returns to the end of the ready queue.</p><div class="formula"><span>Selection rule</span><strong>FIFO ready queue · fixed TQ</strong></div></article>
+          </div>
+          <section class="panel formula-panel"><span class="eyebrow">COMPUTATION FORMULAS</span><h2>Scheduling Metrics</h2><div class="formula-list">
+            <div><strong>CT</strong><span>Completion Time — the time when a process finishes.</span></div><div><strong>TAT</strong><span>Turnaround Time = CT − AT</span></div><div><strong>WT</strong><span>Waiting Time = TAT − BT</span></div><div><strong>TWT</strong><span>Total Waiting Time = Σ WT</span></div><div><strong>AWT</strong><span>Average Waiting Time = TWT ÷ number of processes</span></div><div><strong>TTAT</strong><span>Total Turnaround Time = Σ TAT</span></div><div><strong>ATAT</strong><span>Average Turnaround Time = TTAT ÷ number of processes</span></div>
+          </div></section>
+        </section>
+
+        <footer class="page-footer">CPU Scheduling Simulator <span>✦</span> COSC80 · Operating Systems</footer>
+      </main>
+    </div>
+  </div>
+  <script src="js/algorithms.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+
+*
+
+# Allow Git to access directories
+!*/
+
+
+# Agent skills
+.agents/
+
+# Claude
+.claude/
+
+# Codex
+.codex/
+
+# Gemini
+.gemini/
+
+# Impeccable
+.impeccable/
+
+# Agent instruction and design files
+AGENTS.md
+DESIGN.md
+PRODUCT.md
+product.md
+design.md
+
+
+# Main HTML
+!/index.html
+
+# CSS folder and stylesheet
+!/css/
+!/css/*.css
+
+# JavaScript folder and application files
+!/js/
+!/js/*.js
+
+# Git configuration
+!.gitignore
