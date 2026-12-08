@@ -149,7 +149,10 @@
                 <tbody id="processRows"></tbody>
               </table>
             </div>
-            <p class="table-note">Arrival time must be 0 or greater. Burst time and priority must be positive whole numbers.</p>
+            <p class="table-note">
+            Maximum of 30 processes. Arrival Time: 0–1,000 ms. Burst Time: 1–1,000 ms.
+            Priority: 1–1,000. All values must be whole numbers.
+          </p>
           </section>
 
           <section class="panel method-panel">
@@ -181,6 +184,10 @@
             <div class="simulation-actions">
                 <button class="button button-primary initiate-button" id="runSimulation" type="button">
                     <span>✦</span> Initiate Simulation
+                </button>
+
+                <button class="button button-secondary" id="clearSimulation" type="button">
+                    Clear
                 </button>
 
                 <button class="button button-secondary" id="resetSimulation" type="button">

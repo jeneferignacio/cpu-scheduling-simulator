@@ -2032,3 +2032,65 @@ tbody tr:last-child td {
     border-color: #ff7b9c !important;
     box-shadow: 0 0 0 3px rgba(255, 123, 156, 0.22);
 }
+
+
+.simulation-actions {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+}
+
+.simulation-actions .initiate-button {
+    flex: 1;
+    width: auto;
+}
+
+#clearSimulation,
+#resetSimulation {
+    min-width: 100px;
+    min-height: 52px;
+}
+
+/* Clear button hover */
+#clearSimulation:hover {
+    color: #fff;
+    border-color: rgba(203, 185, 236, .55);
+    background: rgba(203, 185, 236, .13);
+}
+
+/* Disabled Add Process button */
+#addProcess:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Invalid numeric inputs */
+#processRows input[aria-invalid="true"],
+#quantum[aria-invalid="true"] {
+    border-color: #ff7b9c !important;
+    box-shadow: 0 0 0 2px rgba(255, 123, 156, 0.16);
+    background: rgba(255, 123, 156, 0.06);
+}
+
+#processRows input[aria-invalid="true"]:focus,
+#quantum[aria-invalid="true"]:focus {
+    outline: none;
+    border-color: #ff7b9c !important;
+    box-shadow: 0 0 0 3px rgba(255, 123, 156, 0.22);
+}
+
+@media (max-width: 520px) {
+    .simulation-actions {
+        flex-direction: column;
+    }
+
+    .simulation-actions .initiate-button {
+        width: 100%;
+    }
+
+    #clearSimulation,
+    #resetSimulation {
+        width: 100%;
+    }
+}

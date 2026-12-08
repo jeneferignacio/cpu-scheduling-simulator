@@ -4,6 +4,12 @@
 
     const $ = id => document.getElementById(id);
 
+    const MAX_PROCESSES = 30;
+    const MAX_ARRIVAL_TIME = 1000;
+    const MAX_BURST_TIME = 1000;
+    const MAX_PRIORITY = 1000;
+    const MAX_QUANTUM = 1000;
+
     const palette = [
         "#e8a3c9", "#c8b2e8", "#9fcfc7", "#e8bd91",
         "#a8b9e8", "#d99ab1", "#a9c4df", "#d4b4a0",
@@ -47,22 +53,55 @@
     let lastProcesses = null;
     let lastQuantum = 4;
 
-
     // ==========================================
     // PROCESS INPUTS
     // ==========================================
 
-    
+    function restrictToNumbers(input) {
+        input.type = "text";
+        input.inputMode = "decimal";
+        input.autocomplete = "off";
+
+        // Allow digits, minus signs, and decimal points.
+        // Validation will reject negative and decimal values.
+        input.addEventListener("beforeinput", event => {
+            if (
+                event.data !== null &&
+                event.inputType.startsWith("insert") &&
+                /[^0-9.-]/.test(event.data)
+            ) {
+                event.preventDefault();
+            }
+        });
+
+        // Clean pasted content and unsupported characters.
+        input.addEventListener("input", () => {
+            const position = input.selectionStart;
+            const cleanValue = input.value.replace(/[^0-9.-]/g, "");
+
+            if (input.value !== cleanValue) {
+                input.value = cleanValue;
+
+                if (position !== null) {
+                    const newPosition = Math.min(
+                        position,
+                        cleanValue.length
+                    );
+
+                    input.setSelectionRange(newPosition, newPosition);
+                }
+            }
+
+            input.removeAttribute("aria-invalid");
+            status("");
+        });
+    }
+
     function makeInput(value, label, field) {
         const input = document.createElement("input");
 
         restrictToNumbers(input);
 
-        input.addEventListener("input", () => {
-            input.removeAttribute("aria-invalid");
-        });
-
-        input.autocomplete = "off";
         input.value = value;
         input.dataset.field = field;
         input.setAttribute("aria-label", label);
@@ -70,9 +109,31 @@
         return input;
     }
 
+    function updateAddButton() {
+        const button = $("addProcess");
 
+        if (!button) return;
+
+        const count = $("processRows").children.length;
+
+        button.disabled = count >= MAX_PROCESSES;
+        button.title = count >= MAX_PROCESSES
+            ? `Maximum of ${MAX_PROCESSES} processes reached.`
+            : "Add another process";
+    }
 
     function addProcess(values = {}) {
+        const currentCount = $("processRows").children.length;
+
+        if (currentCount >= MAX_PROCESSES) {
+            status(
+                `You can only add up to ${MAX_PROCESSES} processes.`,
+                true
+            );
+            updateAddButton();
+            return;
+        }
+
         processCount++;
 
         const row = document.createElement("tr");
@@ -84,12 +145,20 @@
 
         const at = document.createElement("td");
         at.append(
-            makeInput(values.at ?? 0, `P${processCount} arrival time`, "at")
+            makeInput(
+                values.at ?? 0,
+                `P${processCount} arrival time`,
+                "at"
+            )
         );
 
         const bt = document.createElement("td");
         bt.append(
-            makeInput(values.bt ?? 5, `P${processCount} burst time`, "bt")
+            makeInput(
+                values.bt ?? 5,
+                `P${processCount} burst time`,
+                "bt"
+            )
         );
 
         const priority = document.createElement("td");
@@ -120,6 +189,8 @@
 
             row.remove();
             renumber();
+            invalidateResults();
+            status("Process removed.");
         });
 
         removeCell.append(removeButton);
@@ -129,8 +200,8 @@
         $("processRows").append(row);
 
         renumber();
+        updateAddButton();
     }
-
 
     function renumber() {
         [...$("processRows").rows].forEach((row, index) => {
@@ -153,10 +224,21 @@
         });
 
         processCount = $("processRows").children.length;
+
+        updateAddButton();
     }
 
+    // ==========================================
+    // INPUT VALIDATION
+    // ==========================================
 
-    
+    function validateWholeNumber(value) {
+        return (
+            /^\d+$/.test(value) &&
+            Number.isSafeInteger(Number(value))
+        );
+    }
+
     function readProcesses() {
         const rows = [...$("processRows").rows];
 
@@ -164,10 +246,15 @@
             throw new Error("Add at least one process.");
         }
 
+        if (rows.length > MAX_PROCESSES) {
+            throw new Error(
+                `You can only simulate up to ${MAX_PROCESSES} processes.`
+            );
+        }
+
         return rows.map((row, index) => {
             const inputs = [...row.querySelectorAll("input")];
 
-            // Clear previous validation errors
             inputs.forEach(input => {
                 input.removeAttribute("aria-invalid");
             });
@@ -178,7 +265,6 @@
                 values[input.dataset.field] = input.value.trim();
             });
 
-            // Helper for showing errors on the exact input
             function invalid(field, message) {
                 const input = inputs.find(
                     item => item.dataset.field === field
@@ -192,60 +278,63 @@
                 throw new Error(`P${index + 1}: ${message}`);
             }
 
-            // Check for empty fields
+            // Empty field validation.
             for (const field of ["at", "bt", "priority"]) {
                 if (values[field] === "") {
                     invalid(field, "This field cannot be empty.");
                 }
             }
 
-            // Check Arrival Time
-            if (
-                !/^\d+$/.test(values.at) ||
-                !Number.isSafeInteger(Number(values.at))
-            ) {
+            // Arrival Time: 0–1000.
+            if (!validateWholeNumber(values.at)) {
                 invalid(
                     "at",
-                    "Arrival Time must be a whole number of 0 or greater."
+                    "Arrival Time must be a whole number from 0 to 1,000."
                 );
             }
 
             const at = Number(values.at);
 
-            if (at < 0) {
+            if (at < 0 || at > MAX_ARRIVAL_TIME) {
                 invalid(
                     "at",
-                    "Arrival Time cannot be negative."
+                    "Arrival Time must be between 0 and 1,000 ms."
                 );
             }
 
-            // Check Burst Time
-            if (
-                !/^\d+$/.test(values.bt) ||
-                !Number.isSafeInteger(Number(values.bt)) ||
-                Number(values.bt) <= 0
-            ) {
+            // Burst Time: 1–1000.
+            if (!validateWholeNumber(values.bt)) {
                 invalid(
                     "bt",
-                    "Burst Time must be a positive whole number greater than 0."
+                    "Burst Time must be a positive whole number from 1 to 1,000."
                 );
             }
 
             const bt = Number(values.bt);
 
-            // Check Priority
-            if (
-                !/^\d+$/.test(values.priority) ||
-                !Number.isSafeInteger(Number(values.priority)) ||
-                Number(values.priority) <= 0
-            ) {
+            if (bt < 1 || bt > MAX_BURST_TIME) {
+                invalid(
+                    "bt",
+                    "Burst Time must be between 1 and 1,000 ms."
+                );
+            }
+
+            // Priority: 1–1000.
+            if (!validateWholeNumber(values.priority)) {
                 invalid(
                     "priority",
-                    "Priority must be a positive whole number greater than 0."
+                    "Priority must be a positive whole number from 1 to 1,000."
                 );
             }
 
             const priority = Number(values.priority);
+
+            if (priority < 1 || priority > MAX_PRIORITY) {
+                invalid(
+                    "priority",
+                    "Priority must be between 1 and 1,000."
+                );
+            }
 
             return {
                 id: `P${index + 1}`,
@@ -257,45 +346,41 @@
         });
     }
 
+    function readQuantum() {
+        const input = $("quantum");
+        const raw = input.value.trim();
 
-    // Allow numbers only in numeric input fields
-    function restrictToNumbers(input) {
-        input.type = "text";
-        input.inputMode = "decimal";
-        input.autocomplete = "off";
+        input.removeAttribute("aria-invalid");
 
-        // Allow digits, minus signs, and decimal points only
-        input.addEventListener("beforeinput", (event) => {
-            if (
-                event.data !== null &&
-                event.inputType.startsWith("insert") &&
-                /[^0-9.-]/.test(event.data)
-            ) {
-                event.preventDefault();
-            }
-        });
+        if (raw === "") {
+            input.setAttribute("aria-invalid", "true");
+            input.focus();
 
-        // Clean pasted content and unsupported characters
-        input.addEventListener("input", () => {
-            const position = input.selectionStart;
-            const cleanValue = input.value.replace(/[^0-9.-]/g, "");
+            throw new Error("Time Quantum cannot be empty.");
+        }
 
-            if (input.value !== cleanValue) {
-                input.value = cleanValue;
+        if (!validateWholeNumber(raw)) {
+            input.setAttribute("aria-invalid", "true");
+            input.focus();
 
-                if (position !== null) {
-                    input.setSelectionRange(
-                        Math.min(position, cleanValue.length),
-                        Math.min(position, cleanValue.length)
-                    );
-                }
-            }
-        });
+            throw new Error(
+                "Time Quantum must be a positive whole number from 1 to 1,000."
+            );
+        }
+
+        const quantum = Number(raw);
+
+        if (quantum < 1 || quantum > MAX_QUANTUM) {
+            input.setAttribute("aria-invalid", "true");
+            input.focus();
+
+            throw new Error(
+                "Time Quantum must be between 1 and 1,000 ms."
+            );
+        }
+
+        return quantum;
     }
-
-
-
-
 
     // ==========================================
     // STATUS AND FORMATTING
@@ -306,11 +391,77 @@
         $("statusMessage").classList.toggle("error", error);
     }
 
-
     function fmt(value) {
         return Number(value).toFixed(2);
     }
 
+    // ==========================================
+    // RESULTS RESET HELPERS
+    // ==========================================
+
+    function clearResults() {
+        allResults = null;
+        lastResults = null;
+        lastProcesses = null;
+
+        $("ganttChart").innerHTML =
+            '<div class="empty-state">Your Gantt chart will appear here after simulation.</div>';
+
+        $("ganttLegend").replaceChildren();
+
+        $("resultRows").innerHTML =
+            '<tr><td colspan="4" class="muted-cell">No results yet.</td></tr>';
+
+        $("metricGrid").innerHTML = `
+            <div class="metric">
+                <span>TWT</span>
+                <strong>—</strong>
+                <small>Total Waiting Time</small>
+            </div>
+            <div class="metric">
+                <span>AWT</span>
+                <strong>—</strong>
+                <small>Average Waiting Time</small>
+            </div>
+            <div class="metric">
+                <span>TTAT</span>
+                <strong>—</strong>
+                <small>Total Turnaround Time</small>
+            </div>
+            <div class="metric">
+                <span>ATAT</span>
+                <strong>—</strong>
+                <small>Average Turnaround Time</small>
+            </div>
+        `;
+
+        $("comparisonRows").innerHTML =
+            '<tr><td colspan="5" class="muted-cell">Run a simulation to compare algorithms.</td></tr>';
+
+        $("observation").textContent =
+            "The observation report will appear after simulation.";
+
+        $("activeAlgorithm").textContent = "Not simulated";
+
+        $("resultSubtitle").textContent =
+            "Run a simulation to view the schedule and calculations.";
+
+        $("resultQuantumNote").textContent = "";
+
+        updateResultsSwitcher();
+    }
+
+    function clearValidation() {
+        document.querySelectorAll(
+            '#processRows input[aria-invalid="true"], #quantum[aria-invalid="true"]'
+        ).forEach(input => {
+            input.removeAttribute("aria-invalid");
+        });
+    }
+
+    function invalidateResults() {
+        clearResults();
+    }
 
     // ==========================================
     // NAVIGATION
@@ -348,7 +499,6 @@
         });
     }
 
-
     // ==========================================
     // SCHEDULING METHOD SELECTION
     // ==========================================
@@ -365,36 +515,31 @@
             card.setAttribute("aria-pressed", String(active));
         });
 
-        if ($("quantumField")) {
-            $("quantumField").classList.toggle(
-                "hidden",
-                key !== "rr"
-            );
-        }
+        $("quantumField").classList.toggle(
+            "hidden",
+            key !== "rr"
+        );
 
-        if ($("priorityFixed")) {
-            $("priorityFixed").classList.toggle(
-                "hidden",
-                key !== "priority"
-            );
-        }
+        $("priorityFixed").classList.toggle(
+            "hidden",
+            key !== "priority"
+        );
 
         const description = descriptions[key];
 
-        if ($("methodDescription")) {
-            const icon = $("methodDescription").querySelector(
-                ".description-icon"
-            );
+        const icon = $("methodDescription").querySelector(
+            ".description-icon"
+        );
 
-            const title = $("methodDescription").querySelector("strong");
-            const paragraph = $("methodDescription").querySelector("p");
+        const title = $("methodDescription").querySelector("strong");
+        const paragraph = $("methodDescription").querySelector("p");
 
-            if (icon) icon.textContent = description[0];
-            if (title) title.textContent = description[1];
-            if (paragraph) paragraph.textContent = description[2];
-        }
+        if (icon) icon.textContent = description[0];
+        if (title) title.textContent = description[1];
+        if (paragraph) paragraph.textContent = description[2];
+
+        updateResultsSwitcher();
     }
-
 
     // ==========================================
     // RESULTS TAB METHOD SWITCHER
@@ -410,44 +555,38 @@
         });
     }
 
-
     function switchResultsMethod(key) {
+        if (!names[key]) return;
+
         if (!allResults || !allResults[key]) {
-            status("Run a simulation first to compare scheduling methods.", true);
+            status(
+                "Run a simulation first to compare scheduling methods.",
+                true
+            );
             return;
         }
 
         selectedAlgorithm = key;
         lastResults = allResults[key];
 
-        // Keep the Scheduler tab selection synchronized.
         chooseAlgorithm(key);
 
-        // Update the Results tab.
         renderGantt(lastResults);
         renderRows(lastResults);
 
-        if ($("activeAlgorithm")) {
-            $("activeAlgorithm").textContent = names[key];
-        }
+        $("activeAlgorithm").textContent = names[key];
 
-        if ($("resultSubtitle")) {
-            $("resultSubtitle").textContent =
-                `${lastProcesses.length} processes · ${names[key]}`;
-        }
+        $("resultSubtitle").textContent =
+            `${lastProcesses.length} processes · ${names[key]}`;
 
         updateResultsSwitcher();
 
-        const quantumNote = $("resultQuantumNote");
-        if (quantumNote) {
-            quantumNote.textContent = key === "rr"
-                ? `Round Robin time quantum: ${lastQuantum} ms`
-                : "";
-        }
+        $("resultQuantumNote").textContent = key === "rr"
+            ? `Round Robin time quantum: ${lastQuantum} ms`
+            : "";
 
         status(`${names[key]} results are now displayed.`);
     }
-
 
     // ==========================================
     // GANTT CHART
@@ -561,7 +700,6 @@
         }
     }
 
-
     // ==========================================
     // PROCESS RESULTS
     // ==========================================
@@ -628,7 +766,6 @@
         });
     }
 
-
     // ==========================================
     // ALGORITHM COMPARISON
     // ==========================================
@@ -674,14 +811,11 @@
             });
         }
 
-        if ($("observation")) {
-            $("observation").textContent =
-                best.length === 1
-                    ? `${best[0]} has the lowest average waiting time for this workload (${fmt(bestValue)} ms).`
-                    : `${best.join(" and ")} are tied for the lowest average waiting time (${fmt(bestValue)} ms).`;
-        }
+        $("observation").textContent =
+            best.length === 1
+                ? `${best[0]} has the lowest average waiting time for this workload (${fmt(bestValue)} ms).`
+                : `${best.join(" and ")} are tied for the lowest average waiting time (${fmt(bestValue)} ms).`;
     }
-
 
     // ==========================================
     // RUN SIMULATION
@@ -689,30 +823,14 @@
 
     function runSimulation() {
         try {
+            clearValidation();
+
             const processes = readProcesses();
 
             let quantum = 4;
 
             if (selectedAlgorithm === "rr") {
-                const quantumInput = $("quantum");
-                const raw = quantumInput.value.trim();
-
-                quantumInput.removeAttribute("aria-invalid");
-
-                if (
-                    !/^\d+$/.test(raw) ||
-                    !Number.isSafeInteger(Number(raw)) ||
-                    Number(raw) <= 0
-                ) {
-                    quantumInput.setAttribute("aria-invalid", "true");
-                    quantumInput.focus();
-
-                    throw new Error(
-                        "Time Quantum must be a positive whole number greater than 0."
-                    );
-                }
-
-                quantum = Number(raw);
+                quantum = readQuantum();
             }
 
             lastProcesses = processes;
@@ -735,24 +853,18 @@
             renderRows(lastResults);
             renderComparison(allResults);
 
-            if ($("activeAlgorithm")) {
-                $("activeAlgorithm").textContent =
-                    names[selectedAlgorithm];
-            }
+            $("activeAlgorithm").textContent =
+                names[selectedAlgorithm];
 
-            if ($("resultSubtitle")) {
-                $("resultSubtitle").textContent =
-                    `${processes.length} processes · ${names[selectedAlgorithm]}`;
-            }
+            $("resultSubtitle").textContent =
+                `${processes.length} processes · ${names[selectedAlgorithm]}`;
 
             updateResultsSwitcher();
 
-            const quantumNote = $("resultQuantumNote");
-            if (quantumNote) {
-                quantumNote.textContent = selectedAlgorithm === "rr"
+            $("resultQuantumNote").textContent =
+                selectedAlgorithm === "rr"
                     ? `Round Robin time quantum: ${lastQuantum} ms`
                     : "";
-            }
 
             status("Simulation completed.");
 
@@ -763,6 +875,26 @@
         }
     }
 
+    // ==========================================
+    // CLEAR INPUTS
+    // ==========================================
+
+    function clearInputs() {
+        // Keep all current rows but empty their fields.
+        document.querySelectorAll("#processRows input").forEach(input => {
+            input.value = "";
+            input.removeAttribute("aria-invalid");
+        });
+
+        // Empty the Time Quantum too.
+        $("quantum").value = "";
+        $("quantum").removeAttribute("aria-invalid");
+
+        // Clear old simulation results.
+        clearResults();
+
+        status("Inputs and previous results cleared.");
+    }
 
     // ==========================================
     // RESET SIMULATOR
@@ -789,62 +921,11 @@
 
         chooseAlgorithm("fcfs");
 
-        allResults = null;
-        lastResults = null;
-        lastProcesses = null;
+        clearValidation();
+        clearResults();
 
-        // Clear previous simulation results
-        $("ganttChart").innerHTML =
-            '<div class="empty-state">Your Gantt chart will appear here after simulation.</div>';
-
-        $("ganttLegend").replaceChildren();
-
-        $("resultRows").innerHTML =
-            '<tr><td colspan="4" class="muted-cell">No results yet.</td></tr>';
-
-        $("metricGrid").innerHTML = `
-            <div class="metric">
-                <span>TWT</span>
-                <strong>—</strong>
-                <small>Total Waiting Time</small>
-            </div>
-            <div class="metric">
-                <span>AWT</span>
-                <strong>—</strong>
-                <small>Average Waiting Time</small>
-            </div>
-            <div class="metric">
-                <span>TTAT</span>
-                <strong>—</strong>
-                <small>Total Turnaround Time</small>
-            </div>
-            <div class="metric">
-                <span>ATAT</span>
-                <strong>—</strong>
-                <small>Average Turnaround Time</small>
-            </div>
-        `;
-
-        $("comparisonRows").innerHTML =
-            '<tr><td colspan="5" class="muted-cell">Run a simulation to compare algorithms.</td></tr>';
-
-        $("observation").textContent =
-            "The observation report will appear after simulation.";
-
-        $("activeAlgorithm").textContent = "Not simulated";
-
-        $("resultSubtitle").textContent =
-            "Run a simulation to view the schedule and calculations.";
-
-
-        if ($("resultQuantumNote")) {
-            $("resultQuantumNote").textContent = "";
-        }
-
-        updateResultsSwitcher();
-        status("");
+        status("Default processes restored.");
     }
-
 
     // ==========================================
     // NAVIGATION EVENT LISTENERS
@@ -887,7 +968,6 @@
             });
         }
     }
-
 
     // ==========================================
     // AMBIENT PARTICLES AND CURSOR EFFECTS
@@ -942,7 +1022,6 @@
                 sparkles.append(sparkle);
             }
         }
-
 
         // CUSTOM GLOWING CURSOR AND TRAIL
 
@@ -1061,7 +1140,6 @@
         });
     }
 
-
     // ==========================================
     // INITIALIZE APPLICATION
     // ==========================================
@@ -1075,9 +1153,6 @@
 
         if ($("quantum")) {
             restrictToNumbers($("quantum"));
-            $("quantum").addEventListener("input", () => {
-                $("quantum").removeAttribute("aria-invalid");
-            });
         }
 
         if ($("addProcess")) {
@@ -1097,6 +1172,13 @@
             );
         }
 
+        if ($("clearSimulation")) {
+            $("clearSimulation").addEventListener(
+                "click",
+                clearInputs
+            );
+        }
+
         if ($("resetSimulation")) {
             $("resetSimulation").addEventListener(
                 "click",
@@ -1104,9 +1186,6 @@
             );
         }
 
-        // Bind the visible Results-page switcher buttons.
-        // These buttons are already present in index.html; do not
-        // generate a second switcher inside the Gantt chart.
         document.querySelectorAll("[data-result-algorithm]").forEach(button => {
             button.addEventListener("click", () => {
                 switchResultsMethod(button.dataset.resultAlgorithm);
