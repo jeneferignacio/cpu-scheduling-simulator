@@ -177,8 +177,19 @@
             <div class="method-description" id="methodDescription">
               <span class="description-icon">Ⅰ</span><div><strong>First Come, First Served</strong><p>Processes execute in arrival order. Once a process starts, it runs until completion.</p></div>
             </div>
-            <button class="button button-primary initiate-button" id="runSimulation" type="button"><span>✦</span> Initiate Simulation</button>
+            
+            <div class="simulation-actions">
+                <button class="button button-primary initiate-button" id="runSimulation" type="button">
+                    <span>✦</span> Initiate Simulation
+                </button>
+
+                <button class="button button-secondary" id="resetSimulation" type="button">
+                    ↺ Reset
+                </button>
+            </div>
+
             <div class="status-message" id="statusMessage" role="status" aria-live="polite"></div>
+
           </section>
         </section>
 

@@ -52,33 +52,24 @@
     // PROCESS INPUTS
     // ==========================================
 
+    
     function makeInput(value, label, field) {
         const input = document.createElement("input");
 
-        input.type = "text";
-        input.inputMode = "numeric";
+        restrictToNumbers(input);
+
+        input.addEventListener("input", () => {
+            input.removeAttribute("aria-invalid");
+        });
+
         input.autocomplete = "off";
         input.value = value;
         input.dataset.field = field;
         input.setAttribute("aria-label", label);
 
-        input.addEventListener("input", () => {
-            const position = input.selectionStart;
-
-            input.value = input.value.replace(/\D/g, "");
-
-            if (position !== null) {
-                const newPosition = Math.min(
-                    position,
-                    input.value.length
-                );
-
-                input.setSelectionRange(newPosition, newPosition);
-            }
-        });
-
         return input;
     }
+
 
 
     function addProcess(values = {}) {
@@ -165,6 +156,7 @@
     }
 
 
+    
     function readProcesses() {
         const rows = [...$("processRows").rows];
 
@@ -173,39 +165,87 @@
         }
 
         return rows.map((row, index) => {
+            const inputs = [...row.querySelectorAll("input")];
+
+            // Clear previous validation errors
+            inputs.forEach(input => {
+                input.removeAttribute("aria-invalid");
+            });
+
             const values = {};
 
-            row.querySelectorAll("input").forEach(input => {
+            inputs.forEach(input => {
                 values[input.dataset.field] = input.value.trim();
             });
 
-            if (Object.values(values).some(value => value === "")) {
-                throw new Error(
-                    `Complete all values for P${index + 1}.`
+            // Helper for showing errors on the exact input
+            function invalid(field, message) {
+                const input = inputs.find(
+                    item => item.dataset.field === field
+                );
+
+                if (input) {
+                    input.setAttribute("aria-invalid", "true");
+                    input.focus();
+                }
+
+                throw new Error(`P${index + 1}: ${message}`);
+            }
+
+            // Check for empty fields
+            for (const field of ["at", "bt", "priority"]) {
+                if (values[field] === "") {
+                    invalid(field, "This field cannot be empty.");
+                }
+            }
+
+            // Check Arrival Time
+            if (
+                !/^\d+$/.test(values.at) ||
+                !Number.isSafeInteger(Number(values.at))
+            ) {
+                invalid(
+                    "at",
+                    "Arrival Time must be a whole number of 0 or greater."
                 );
             }
 
             const at = Number(values.at);
+
+            if (at < 0) {
+                invalid(
+                    "at",
+                    "Arrival Time cannot be negative."
+                );
+            }
+
+            // Check Burst Time
+            if (
+                !/^\d+$/.test(values.bt) ||
+                !Number.isSafeInteger(Number(values.bt)) ||
+                Number(values.bt) <= 0
+            ) {
+                invalid(
+                    "bt",
+                    "Burst Time must be a positive whole number greater than 0."
+                );
+            }
+
             const bt = Number(values.bt);
+
+            // Check Priority
+            if (
+                !/^\d+$/.test(values.priority) ||
+                !Number.isSafeInteger(Number(values.priority)) ||
+                Number(values.priority) <= 0
+            ) {
+                invalid(
+                    "priority",
+                    "Priority must be a positive whole number greater than 0."
+                );
+            }
+
             const priority = Number(values.priority);
-
-            if (!Number.isSafeInteger(at) || at < 0) {
-                throw new Error(
-                    `P${index + 1}: Arrival Time must be a whole number of 0 or greater.`
-                );
-            }
-
-            if (!Number.isSafeInteger(bt) || bt <= 0) {
-                throw new Error(
-                    `P${index + 1}: Burst Time must be a positive whole number.`
-                );
-            }
-
-            if (!Number.isSafeInteger(priority) || priority <= 0) {
-                throw new Error(
-                    `P${index + 1}: Priority must be a positive whole number.`
-                );
-            }
 
             return {
                 id: `P${index + 1}`,
@@ -216,6 +256,45 @@
             };
         });
     }
+
+
+    // Allow numbers only in numeric input fields
+    function restrictToNumbers(input) {
+        input.type = "text";
+        input.inputMode = "decimal";
+        input.autocomplete = "off";
+
+        // Allow digits, minus signs, and decimal points only
+        input.addEventListener("beforeinput", (event) => {
+            if (
+                event.data !== null &&
+                event.inputType.startsWith("insert") &&
+                /[^0-9.-]/.test(event.data)
+            ) {
+                event.preventDefault();
+            }
+        });
+
+        // Clean pasted content and unsupported characters
+        input.addEventListener("input", () => {
+            const position = input.selectionStart;
+            const cleanValue = input.value.replace(/[^0-9.-]/g, "");
+
+            if (input.value !== cleanValue) {
+                input.value = cleanValue;
+
+                if (position !== null) {
+                    input.setSelectionRange(
+                        Math.min(position, cleanValue.length),
+                        Math.min(position, cleanValue.length)
+                    );
+                }
+            }
+        });
+    }
+
+
+
 
 
     // ==========================================
@@ -615,15 +694,21 @@
             let quantum = 4;
 
             if (selectedAlgorithm === "rr") {
-                const raw = $("quantum").value.trim();
+                const quantumInput = $("quantum");
+                const raw = quantumInput.value.trim();
+
+                quantumInput.removeAttribute("aria-invalid");
 
                 if (
                     !/^\d+$/.test(raw) ||
-                    Number(raw) <= 0 ||
-                    !Number.isSafeInteger(Number(raw))
+                    !Number.isSafeInteger(Number(raw)) ||
+                    Number(raw) <= 0
                 ) {
+                    quantumInput.setAttribute("aria-invalid", "true");
+                    quantumInput.focus();
+
                     throw new Error(
-                        "Time Quantum must be a positive whole number."
+                        "Time Quantum must be a positive whole number greater than 0."
                     );
                 }
 
@@ -700,12 +785,57 @@
         defaultProcesses.forEach(addProcess);
 
         $("quantum").value = "4";
+        $("quantum").removeAttribute("aria-invalid");
 
         chooseAlgorithm("fcfs");
 
         allResults = null;
         lastResults = null;
         lastProcesses = null;
+
+        // Clear previous simulation results
+        $("ganttChart").innerHTML =
+            '<div class="empty-state">Your Gantt chart will appear here after simulation.</div>';
+
+        $("ganttLegend").replaceChildren();
+
+        $("resultRows").innerHTML =
+            '<tr><td colspan="4" class="muted-cell">No results yet.</td></tr>';
+
+        $("metricGrid").innerHTML = `
+            <div class="metric">
+                <span>TWT</span>
+                <strong>—</strong>
+                <small>Total Waiting Time</small>
+            </div>
+            <div class="metric">
+                <span>AWT</span>
+                <strong>—</strong>
+                <small>Average Waiting Time</small>
+            </div>
+            <div class="metric">
+                <span>TTAT</span>
+                <strong>—</strong>
+                <small>Total Turnaround Time</small>
+            </div>
+            <div class="metric">
+                <span>ATAT</span>
+                <strong>—</strong>
+                <small>Average Turnaround Time</small>
+            </div>
+        `;
+
+        $("comparisonRows").innerHTML =
+            '<tr><td colspan="5" class="muted-cell">Run a simulation to compare algorithms.</td></tr>';
+
+        $("observation").textContent =
+            "The observation report will appear after simulation.";
+
+        $("activeAlgorithm").textContent = "Not simulated";
+
+        $("resultSubtitle").textContent =
+            "Run a simulation to view the schedule and calculations.";
+
 
         if ($("resultQuantumNote")) {
             $("resultQuantumNote").textContent = "";
@@ -943,6 +1073,13 @@
             });
         });
 
+        if ($("quantum")) {
+            restrictToNumbers($("quantum"));
+            $("quantum").addEventListener("input", () => {
+                $("quantum").removeAttribute("aria-invalid");
+            });
+        }
+
         if ($("addProcess")) {
             $("addProcess").addEventListener("click", () => {
                 addProcess({
@@ -957,6 +1094,13 @@
             $("runSimulation").addEventListener(
                 "click",
                 runSimulation
+            );
+        }
+
+        if ($("resetSimulation")) {
+            $("resetSimulation").addEventListener(
+                "click",
+                reset
             );
         }
 
